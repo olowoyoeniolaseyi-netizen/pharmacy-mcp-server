@@ -6,7 +6,7 @@ A pharmacist at a busy counter doesn't want a dashboard. They want to ask a ques
 
 > **Demo video:** [WATCH HERE](https://youtu.be/OHHeoAxaC20)
 
-> *(docs/pharmacy_assistant.png)*
+> *![Screenshot of pharmacy assistant interface](docs/pharmacy_assistant.png)*
 
 ---
 
