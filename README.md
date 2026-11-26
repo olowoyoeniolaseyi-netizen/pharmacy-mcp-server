@@ -4,7 +4,7 @@
 
 A pharmacist at a busy counter doesn't want a dashboard. They want to ask a question and get a straight answer: *What's about to expire? Do we still have this? What should I know before dispensing it?* This project gives an AI agent exactly the tools to answer those questions, and the judgement to know what it shouldn't do alone.
 
-> **Demo video:** [WATCH HERE](YOUR_YOUTUBE_LINK)
+> **Demo video:** [WATCH HERE]([YOUR_YOUTUBE_LINK](https://youtu.be/OHHeoAxaC20))
 > *(add a screenshot or GIF of the chat page here: `docs/chat-demo.png`)*
 
 ---
