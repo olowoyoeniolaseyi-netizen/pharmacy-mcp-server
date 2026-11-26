@@ -1,0 +1,260 @@
+{
+  "name": "Pharmacy MCP Server",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "786de4df-bbc4-4dca-b854-975f17dbb2b2"
+      },
+      "type": "@n8n/n8n-nodes-langchain.mcpTrigger",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "42515862-2854-44ab-bdb5-20836d485c5e",
+      "name": "MCP Server Trigger",
+      "webhookId": "xxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+      "parameters": {
+        "description": "Check how much of a drug is currently in stock at the pharmacy. Accepts a generic name or a brand name (e.g. “amoxicillin” or “Lonart”). Returns the total usable quantity across all batches, excluding expired batches, plus a low-stock flag, per-batch expiry status, and shelf location. Use this when asked whether a drug is in stock, how much is left, or where it is kept.",
+        "workflowId": {
+          "__rl": true,
+          "value": "NFJT4lemV3trjjrE",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/NFJT4lemV3trjjrE",
+          "cachedResultName": "check_stock"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "drug_name": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('drug_name', ``, 'string') }}"
+          },
+          "matchingColumns": [
+            "drug_name"
+          ],
+          "schema": [
+            {
+              "id": "drug_name",
+              "displayName": "drug_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        96,
+        208
+      ],
+      "id": "462c25c3-a129-47d0-bbb9-b36095caa5f9",
+      "name": "Call 'check_stock'"
+    },
+    {
+      "parameters": {
+        "description": "List stock batches that are already expired or will expire within a given number of days, soonest first, with quantities and shelf locations. Expired batches are always included in a separate section. Use this when asked what is about to expire, what needs to be pulled off the shelf, or what stock is at risk. If the user gives no timeframe, use 30 days; “this month” means 30, “this quarter” means 90.",
+        "workflowId": {
+          "__rl": true,
+          "value": "yq3nuLf4V85ihQDF",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/yq3nuLf4V85ihQDF",
+          "cachedResultName": "list_expiring"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "days": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('days', ``, 'number') }}"
+          },
+          "matchingColumns": [
+            "days"
+          ],
+          "schema": [
+            {
+              "id": "days",
+              "displayName": "days",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        256,
+        208
+      ],
+      "id": "1dfe6aa4-bee1-4819-b720-8e5e15a78767",
+      "name": "Call 'list_expiring'"
+    },
+    {
+      "parameters": {
+        "description": "Look up reference label information for a drug from the US FDA drug label database: indications, contraindications, warnings, and drug interactions. Prefer the generic name (e.g. “artemether” rather than “Lonart”), since many local brand names are not in the US database. Returns reference information only, with its source; it is not clinical advice and does not include dosing.",
+        "workflowId": {
+          "__rl": true,
+          "value": "YiIuLhIGoHXHa8VK",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/YiIuLhIGoHXHa8VK",
+          "cachedResultName": "lookup_drug"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "drug_name": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('drug_name', ``, 'string') }}"
+          },
+          "matchingColumns": [
+            "drug_name"
+          ],
+          "schema": [
+            {
+              "id": "drug_name",
+              "displayName": "drug_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        192,
+        304
+      ],
+      "id": "3240b0d0-ca3b-4340-b745-cf003ec3fbda",
+      "name": "Call 'lookup_drug'"
+    },
+    {
+      "parameters": {
+        "description": "Request a reorder for a drug. This does not place an order directly: it sends an approval request to the pharmacist on Slack, and the reorder is only logged if approved. Needs a drug name (generic or brand) and a quantity in whole units. Use when asked to reorder, restock, or flag low stock. Only tell the user a reorder was logged if the tool returns status “logged”.",
+        "workflowId": {
+          "__rl": true,
+          "value": "DzNv4aQIejXsM2GN",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/DzNv4aQIejXsM2GN",
+          "cachedResultName": "flag_for_reorder"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "drug_name": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('drug_name', ``, 'string') }}",
+            "quantity": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('quantity', ``, 'number') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "drug_name",
+              "displayName": "drug_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "quantity",
+              "displayName": "quantity",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        288,
+        400
+      ],
+      "id": "880a6a89-4e32-4336-bbcb-b4b1305d30bb",
+      "name": "Call 'flag_for_reorder'"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Call 'check_stock'": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server Trigger",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call 'list_expiring'": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server Trigger",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call 'lookup_drug'": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server Trigger",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call 'flag_for_reorder'": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server Trigger",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "ddf6e4d5-1206-4d68-8b4d-b29d7f90c007",
+  "meta": {
+    "instanceId": "7b4c7c50c7ef3acc32170bc74278fb5474708a1c4cc183f907f7e88d7dc45920"
+  },
+  "nodeGroups": [],
+  "id": "zmRkh1ftbTiic1SZ",
+  "tags": []
+}

@@ -1,0 +1,27 @@
+item_id,generic_name,brand_name,strength,dosage_form,batch_number,quantity_on_hand,reorder_level,expiry_date,supplier,shelf_location
+P-0007,artemether/lumefantrine,Lonart,80/480 mg,tablet,B2406A,42,20,2027-03-31,Lagoon Meds Supply,Shelf B2
+P-0001,paracetamol,Panadol,500 mg,tablet,B2401A,120,40,2027-08-31,Odua Pharma Ltd,Shelf A1
+P-0002,amoxicillin,Amoxil,500 mg,capsule,B2402B,65,30,2027-05-15,Lagoon Meds Supply,Shelf A2
+P-0003,ibuprofen,Brufen,400 mg,tablet,B2403C,85,25,2027-09-30,Acme Meds Wholesale,Shelf A1
+P-0004,ciprofloxacin,Ciprotab,500 mg,tablet,B2404D,50,20,2027-04-20,Odua Pharma Ltd,Shelf A3
+P-0005,metronidazole,Flagyl,400 mg,tablet,B2405E,12,35,2027-06-30,Lagoon Meds Supply,Shelf A3
+P-0006,omeprazole,Losec,20 mg,capsule,B2406F,70,25,2027-11-30,Aso Rock Distributors,Shelf B1
+P-0007,artemether/lumefantrine,Lonart,80/480 mg,tablet,B2406A,42,20,2027-03-31,Acme Meds Wholesale,Shelf B2
+P-0008,artemether/lumefantrine,Lonart,80/480 mg,tablet,B2411G,60,20,2027-10-31,Acme Meds Wholesale,Shelf B2
+P-0009,diclofenac sodium,Cataflam,50 mg,tablet,B2309H,18,15,2026-09-30,Odua Pharma Ltd,Shelf A1
+P-0010,loratadine,Claritin,10 mg,tablet,B2410J,55,20,2027-07-31,Aso Rock Distributors,Shelf C1
+P-0011,cetirizine,Zyrtec,10 mg,tablet,B2411K,48,20,2027-08-15,Lagoon Meds Supply,Shelf C1
+P-0012,salbutamol,Ventolin,100 mcg,inhaler,B2412L,25,10,2027-02-28,Acme Meds Wholesale,Shelf C2
+P-0013,metformin,Glucophage,500 mg,tablet,B2501M,90,40,2028-01-31,Odua Pharma Ltd,Shelf D1
+P-0014,amlodipine,Norvasc,5 mg,tablet,B2502N,75,30,2027-12-31,Aso Rock Distributors,Shelf D2
+P-0015,lisinopril,Zestril,10 mg,tablet,B2403P,14,15,2026-12-10,Lagoon Meds Supply,Shelf D2
+P-0016,azithromycin,Zithromax,500 mg,tablet,B2504Q,34,15,2027-06-15,Acme Meds Wholesale,Shelf A2
+P-0017,fluconazole,Diflucan,150 mg,capsule,B2505R,28,10,2027-09-15,Odua Pharma Ltd,Shelf B3
+P-0018,hyoscine butylbromide,Buscopan,10 mg,tablet,B2506S,45,20,2027-05-31,Aso Rock Distributors,Shelf B1
+P-0019,prednisolone,Deltacortril,5 mg,tablet,B2507T,60,25,2027-04-30,Lagoon Meds Supply,Shelf C3
+P-0020,atorvastatin,Lipitor,20 mg,tablet,B2508U,40,15,2027-11-15,Acme Meds Wholesale,Shelf D1
+P-0021,cefuroxime,Zinnat,500 mg,tablet,B2509V,32,15,2027-07-20,Odua Pharma Ltd,Shelf A2
+P-0022,sildenafil,Viagra,50 mg,tablet,B2510W,22,10,2027-10-15,Aso Rock Distributors,Shelf E1
+P-0023,co-trimoxazole,Septrin,480 mg,tablet,B2511X,80,30,2027-03-15,Lagoon Meds Supply,Shelf A3
+P-0024,ascorbic acid,Emzoron-C,100 mg,tablet,B2512Y,150,50,2028-02-28,Acme Meds Wholesale,Shelf E2
+P-0025,albendazole,Zentel,400 mg,tablet,B2513Z,38,15,2027-08-31,Odua Pharma Ltd,Shelf B3

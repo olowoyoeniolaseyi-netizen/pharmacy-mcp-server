@@ -1,0 +1,109 @@
+{
+  "name": "check_stock",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "drug_name"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "42e56263-c0bb-4b2e-88fc-4e9106ac5169",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1qCnGuor_yqBEqMjRw9ufVa4ZrvD6-WXWHct4L_KZJwY",
+          "mode": "list",
+          "cachedResultName": "Stock",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1qCnGuor_yqBEqMjRw9ufVa4ZrvD6-WXWHct4L_KZJwY/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1qCnGuor_yqBEqMjRw9ufVa4ZrvD6-WXWHct4L_KZJwY/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        224,
+        0
+      ],
+      "id": "8742489e-8f5d-4fde-adbf-f94394a9f60f",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "xxxxxxxxxxxxxx",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const query = String(\n  $('When Executed by Another Workflow').first().json.drug_name || ''\n).toLowerCase().trim();\n\nif (!query) {\n  return [{ json: { found: false, message: 'No drug name was provided.' } }];\n}\n\nconst rows = $input.all().map(i => i.json);\n\nconst today = new Date();\ntoday.setUTCHours(0, 0, 0, 0);\nconst daysLeft = d => Math.round((new Date(d + 'T00:00:00Z') - today) / 86400000);\n\nconst matches = rows.filter(r =>\n  String(r.generic_name || '').toLowerCase().includes(query) ||\n  String(r.brand_name || '').toLowerCase().includes(query)\n);\n\nif (!matches.length) {\n  return [{ json: { found: false, message: `No stock record matches \"${query}\".` } }];\n}\n\n// group batches of the same product together\nconst groups = {};\nfor (const r of matches) {\n  const key = `${r.generic_name}|${r.strength}|${r.dosage_form}`;\n  (groups[key] ||= []).push(r);\n}\n\nconst results = Object.values(groups).map(batches => {\n  const first = batches[0];\n\n  const detailed = batches.map(b => {\n    const d = daysLeft(b.expiry_date);\n    return {\n      batch_number: b.batch_number,\n      quantity: Number(b.quantity_on_hand),\n      expiry_date: b.expiry_date,\n      days_to_expiry: d,\n      status: d < 0 ? 'expired' : d <= 90 ? 'expiring_soon' : 'ok',\n      shelf_location: b.shelf_location\n    };\n  });\n\n  const usable = detailed.filter(b => b.status !== 'expired');\n  const totalAvailable = usable.reduce((s, b) => s + b.quantity, 0);\n  const expiredExcluded = detailed\n    .filter(b => b.status === 'expired')\n    .reduce((s, b) => s + b.quantity, 0);\n  const reorderLevel = Number(first.reorder_level);\n\n  return {\n    generic_name: first.generic_name,\n    brand_name: first.brand_name || null,\n    strength: first.strength,\n    dosage_form: first.dosage_form,\n    total_available: totalAvailable,\n    expired_quantity_excluded: expiredExcluded,\n    reorder_level: reorderLevel,\n    low_stock: totalAvailable <= reorderLevel,\n    batches: detailed\n  };\n});\n\nreturn [{ json: { found: true, results } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        0
+      ],
+      "id": "91d3f116-109e-4c32-a8eb-93dc3dbf52ad",
+      "name": "Code in JavaScript"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "09e41b66-7f5b-4894-a032-509d80288b04",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "7b4c7c50c7ef3acc32170bc74278fb5474708a1c4cc183f907f7e88d7dc45920"
+  },
+  "nodeGroups": [],
+  "id": "NFJT4lemV3trjjrE",
+  "tags": []
+}

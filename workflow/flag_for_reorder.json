@@ -1,0 +1,514 @@
+{
+  "name": "flag_for_reorder",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "drug_name"
+            },
+            {
+              "name": "quantity",
+              "type": "number"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        16
+      ],
+      "id": "245f637d-3d04-4e9f-aa92-a67a7006e777",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1qCnGuor_yqBEqMjRw9ufVa4ZrvD6-WXWHct4L_KZJwY",
+          "mode": "list",
+          "cachedResultName": "Stock",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1qCnGuor_yqBEqMjRw9ufVa4ZrvD6-WXWHct4L_KZJwY/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1qCnGuor_yqBEqMjRw9ufVa4ZrvD6-WXWHct4L_KZJwY/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        224,
+        16
+      ],
+      "id": "e575a9e7-5fa4-40b5-bae0-55a9c042e4e4",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "xxxxxxxxxxxxxxx",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const trig = $('When Executed by Another Workflow').first().json;\nconst asked = String(trig.drug_name || '').trim().toLowerCase();\nconst qty = Number(trig.quantity);\nconst rows = $input.all().map(i => i.json);\n\nif (!asked || !Number.isInteger(qty) || qty < 1 || qty > 1000) {\n  return [{ json: { valid: false,\n    message: 'A drug name is required and quantity must be a whole number between 1 and 1000.' } }];\n}\n\n// exact match only: this tool writes data, so no fuzzy guessing\nconst matches = rows.filter(r =>\n  String(r.generic_name || '').trim().toLowerCase() === asked ||\n  String(r.brand_name || '').trim().toLowerCase() === asked\n);\n\nif (!matches.length) {\n  return [{ json: { valid: false,\n    message: `No stock record found for \"${trig.drug_name}\". Check the spelling or use the generic name.` } }];\n}\n\n// if the name covers more than one strength or form, make the user choose\nconst products = [...new Set(matches.map(r => `${r.generic_name} ${r.strength} ${r.dosage_form}`))];\nif (products.length > 1) {\n  return [{ json: { valid: false,\n    message: `\"${trig.drug_name}\" matches more than one product: ${products.join('; ')}. Ask which one.` } }];\n}\n\nconst today = new Date();\ntoday.setUTCHours(0, 0, 0, 0);\nconst isExpired = r => new Date(r.expiry_date + 'T00:00:00Z') < today;\nconst availableNow = matches\n  .filter(r => !isExpired(r))\n  .reduce((s, r) => s + Number(r.quantity_on_hand), 0);\n\nconst first = matches[0];\nreturn [{ json: {\n  valid: true,\n  generic_name: first.generic_name,\n  brand_name: first.brand_name || '',\n  strength: first.strength,\n  dosage_form: first.dosage_form,\n  supplier: first.supplier,\n  quantity_requested: qty,\n  available_now: availableNow,\n  reorder_level: Number(first.reorder_level),\n  requested_at: new Date().toISOString()\n} }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        16
+      ],
+      "id": "c9b31dd8-0efc-479d-8650-6ec281785aae",
+      "name": "validate_request"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "28f12826-7371-4701-9ca4-a604797ee34f",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        672,
+        16
+      ],
+      "id": "6989b249-75e0-4b4d-924e-211d83069fed",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ec40ffc5-0db1-47be-8180-a02631c79754",
+              "name": "status",
+              "value": "\"invalid\"",
+              "type": "string"
+            },
+            {
+              "id": "e6c33d4c-5cb7-43fa-8f2f-31761e44a720",
+              "name": "message",
+              "value": "={{ $json.message }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        896,
+        112
+      ],
+      "id": "3182fb6e-50d4-4ca6-8f75-51fabbb8e31a",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "user": {
+          "__rl": true,
+          "value": "olowoyoeniolaseyi",
+          "mode": "username"
+        },
+        "message": "=Reorder request: {{ $json.quantity_requested }} x {{ $json.generic_name }} {{ $json.strength }} {{ $json.dosage_form }}{{ $json.brand_name ? ' (' + $json.brand_name + ')' : '' }}\nCurrently available (excluding expired): {{ $json.available_now }} | Reorder level: {{ $json.reorder_level }}\nSupplier: {{ $json.supplier }}",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double",
+            "disapproveLabel": "Disapprove"
+          }
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        896,
+        -80
+      ],
+      "id": "d71d2571-21fc-46ce-8bfc-7cf0550b4421",
+      "name": "Send message and wait for response",
+      "webhookId": "f9a16e26-d1f9-4a48-ba1c-bc8568acc9cf",
+      "credentials": {
+        "slackApi": {
+          "id": "xxxxxxxxxxxxxxx",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "447c9b54-6598-4f9d-adad-5f7067ec3b69",
+              "leftValue": "={{ $json.data.approved }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1120,
+        -80
+      ],
+      "id": "e1a708eb-a7a5-4666-93f4-aed43b7c925c",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "bdb83645-6e23-4668-842a-4483ca59cae3",
+              "name": "status",
+              "value": "declined",
+              "type": "string"
+            },
+            {
+              "id": "c1c92371-a071-4273-b71b-e61358d6c05f",
+              "name": "message",
+              "value": "\"Reorder was declined. Nothing was logged.\"",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1344,
+        16
+      ],
+      "id": "387c75a0-dd94-4b88-bbee-1d5f7f89e740",
+      "name": "Edit Fields1"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1qCnGuor_yqBEqMjRw9ufVa4ZrvD6-WXWHct4L_KZJwY",
+          "mode": "list",
+          "cachedResultName": "Stock",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1qCnGuor_yqBEqMjRw9ufVa4ZrvD6-WXWHct4L_KZJwY/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 211507115,
+          "mode": "list",
+          "cachedResultName": "Reorder",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1qCnGuor_yqBEqMjRw9ufVa4ZrvD6-WXWHct4L_KZJwY/edit#gid=211507115"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "requested_at": "={{ $('validate_request').first().json.requested_at }}",
+            "generic_name": "={{ $('validate_request').first().json.generic_name }}",
+            "brand_name": "={{ $('validate_request').first().json.brand_name }}",
+            "strength": "={{ $('validate_request').first().json.strength }}",
+            "dosage_form": "={{ $('validate_request').first().json.dosage_form }}",
+            "supplier": "={{ $('validate_request').first().json.supplier }}",
+            "quantity_requested": "={{ $('validate_request').first().json.quantity_requested }}",
+            "available_at_request": "={{ $('validate_request').first().json.available_now }}",
+            "reorder_level": "={{ $('validate_request').first().json.reorder_level }}",
+            "status": "approved"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "requested_at",
+              "displayName": "requested_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "generic_name",
+              "displayName": "generic_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "brand_name",
+              "displayName": "brand_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "strength",
+              "displayName": "strength",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "dosage_form",
+              "displayName": "dosage_form",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "supplier",
+              "displayName": "supplier",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "quantity_requested",
+              "displayName": "quantity_requested",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "available_at_request",
+              "displayName": "available_at_request",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "reorder_level",
+              "displayName": "reorder_level",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1344,
+        -176
+      ],
+      "id": "175726f6-b3fb-44c8-84d1-3a971ae827c6",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "xxxxxxxxxxxxxxxxx",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "91a3d0d6-7ca2-4d15-b0da-62cbeb284bec",
+              "name": "status",
+              "value": "\"logged\"",
+              "type": "string"
+            },
+            {
+              "id": "1ef90c74-0ac9-4687-b41d-2997c262960d",
+              "name": "message",
+              "value": "\"Reorder approved and logged.\"",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1568,
+        -176
+      ],
+      "id": "81c2d62b-d7fe-4ae3-b33d-ab75f41815df",
+      "name": "Edit Fields2"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "validate_request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "validate_request": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Send message and wait for response",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send message and wait for response": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "6eb219df-4851-42a9-9057-b0dd6d4658b0",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "7b4c7c50c7ef3acc32170bc74278fb5474708a1c4cc183f907f7e88d7dc45920"
+  },
+  "nodeGroups": [],
+  "id": "DzNv4aQIejXsM2GN",
+  "tags": []
+}

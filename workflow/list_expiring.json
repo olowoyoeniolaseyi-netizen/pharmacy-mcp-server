@@ -1,0 +1,110 @@
+{
+  "name": "list_expiring",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "days",
+              "type": "number"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "41eb3f90-6230-4d26-a6ba-c0d7059e81c9",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1qCnGuor_yqBEqMjRw9ufVa4ZrvD6-WXWHct4L_KZJwY",
+          "mode": "list",
+          "cachedResultName": "Stock",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1qCnGuor_yqBEqMjRw9ufVa4ZrvD6-WXWHct4L_KZJwY/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1qCnGuor_yqBEqMjRw9ufVa4ZrvD6-WXWHct4L_KZJwY/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        224,
+        0
+      ],
+      "id": "a29e6cfc-dfbf-4e74-a927-a968f8731cd1",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "xxxxxxxxxxxxxxx",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $('When Executed by Another Workflow').first().json.days;\nlet days = Number(raw);\nif (!Number.isFinite(days) || days < 0) days = 30; // sensible default\n\nconst today = new Date();\ntoday.setUTCHours(0, 0, 0, 0);\nconst daysLeft = d => Math.round((new Date(d + 'T00:00:00Z') - today) / 86400000);\n\nconst batches = $input.all()\n  .map(i => i.json)\n  .filter(r => r.expiry_date && Number(r.quantity_on_hand) > 0)\n  .map(r => ({\n    generic_name: r.generic_name,\n    brand_name: r.brand_name || null,\n    strength: r.strength,\n    dosage_form: r.dosage_form,\n    batch_number: r.batch_number,\n    quantity: Number(r.quantity_on_hand),\n    expiry_date: r.expiry_date,\n    days_to_expiry: daysLeft(r.expiry_date),\n    shelf_location: r.shelf_location\n  }))\n  .filter(b => Number.isFinite(b.days_to_expiry));\n\nconst byUrgency = (a, b) => a.days_to_expiry - b.days_to_expiry;\nconst units = list => list.reduce((s, b) => s + b.quantity, 0);\n\n// expired stock is always reported, whatever window was asked for\nconst expired = batches.filter(b => b.days_to_expiry < 0).sort(byUrgency);\nconst expiringSoon = batches\n  .filter(b => b.days_to_expiry >= 0 && b.days_to_expiry <= days)\n  .sort(byUrgency);\n\nreturn [{\n  json: {\n    window_days: days,\n    expired_remove_from_shelf_now: {\n      batch_count: expired.length,\n      total_units: units(expired),\n      batches: expired\n    },\n    expiring_within_window: {\n      batch_count: expiringSoon.length,\n      total_units: units(expiringSoon),\n      batches: expiringSoon\n    }\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        0
+      ],
+      "id": "5d7d8e60-b5e5-4a7c-a92e-129d31850a8c",
+      "name": "Code in JavaScript"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "2879d075-5f4b-4ae1-a1ec-1f9ef5736718",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "7b4c7c50c7ef3acc32170bc74278fb5474708a1c4cc183f907f7e88d7dc45920"
+  },
+  "nodeGroups": [],
+  "id": "yq3nuLf4V85ihQDF",
+  "tags": []
+}

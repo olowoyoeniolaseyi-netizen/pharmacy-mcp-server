@@ -1,0 +1,177 @@
+{
+  "name": "Pharmacy Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "public": true,
+        "authentication": "basicAuth",
+        "initialMessages": "Hello! I can check stock levels, list what's expiring, look up drug reference information, and request reorders. What would you like to know?",
+        "options": {
+          "inputPlaceholder": "e.g. What needs to come off the shelf this month?",
+          "loadPreviousSession": "memory",
+          "subtitle": "Ask about stock, expiry dates, drug information, or reorders.",
+          "title": "Pharmacy Stock Assistant",
+          "customCss": ":root {\n  /* brand colours */\n  --chat--color-primary: #0f766e;\n  --chat--color-primary-shade-50: #0d9488;\n  --chat--color-primary-shade-100: #115e59;\n  --chat--color-secondary: #0f766e;\n  --chat--color-secondary-shade-50: #0d9488;\n\n  /* header */\n  --chat--header--background: #0f766e;\n  --chat--header--color: #ffffff;\n\n  /* message bubbles */\n  --chat--message--bot--background: #f0fdfa;\n  --chat--message--bot--color: #134e4a;\n  --chat--message--user--background: #0f766e;\n  --chat--message--user--color: #ffffff;\n\n  /* shape and spacing */\n  --chat--border-radius: 12px;\n  --chat--message--border-radius: 14px;\n  --chat--spacing: 1rem;\n  --chat--message--font-size: 0.95rem;\n}\n\nbody {\n  font-family: system-ui, -apple-system, \"Segoe UI\", sans-serif;\n}"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        0,
+        0
+      ],
+      "id": "8c3a324e-a0fd-42a2-b186-9286d9c96121",
+      "name": "When chat message received",
+      "webhookId": "xxxxxxxxxxxxxxxxxxxxxx",
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "xxxxxxxxxxxx",
+          "name": "New"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "You are the stock assistant for a community pharmacy. Always use the available tools to answer questions about stock and expiry; never guess quantities or dates. If any expired stock is returned, mention it first and clearly. For drug information, always state the source and the notice returned by the tool, and never give dosing advice from your own knowledge. If any section is missing or marked not available, say so plainly, and never imply that a drug has no interactions just because none were returned. Never say a reorder was placed or logged unless flag_for_reorder returned status ‘logged’"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        416,
+        0
+      ],
+      "id": "7588499e-ff7c-4726-9fdd-c7ceaee4b4b9",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.5-flash",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        368,
+        240
+      ],
+      "id": "18bbf835-5721-49c7-a0c0-550aa5551a15",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "xxxxxxxxxxxxxxxx",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "endpointUrl": "https://ovx4x8i1.rpcl.app/mcp/786de4df-bbc4-4dca-b854-975f17dbb2b2",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.mcpClientTool",
+      "typeVersion": 1.4,
+      "position": [
+        624,
+        240
+      ],
+      "id": "51ee0ac3-4ba2-4dcc-a7c4-c16d224ee382",
+      "name": "MCP Client"
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        496,
+        240
+      ],
+      "id": "95d3d5b2-c810-4329-929b-1a81c0639a5a",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        80,
+        240
+      ],
+      "id": "a20aeedb-eda8-4910-a63f-414853e5c690",
+      "name": "Simple Memory1"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MCP Client": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory1": {
+      "ai_memory": [
+        [
+          {
+            "node": "When chat message received",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "d6addc8c-84bb-4725-a3f2-27cc59035e71",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "7b4c7c50c7ef3acc32170bc74278fb5474708a1c4cc183f907f7e88d7dc45920"
+  },
+  "nodeGroups": [],
+  "id": "ISv3qAEJqlwFkTMl",
+  "tags": []
+}

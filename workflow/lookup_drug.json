@@ -1,0 +1,172 @@
+{
+  "name": "lookup_drug",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "drug_name"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "7137014f-765f-4b86-8cb6-28a2e7ddcbfe",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "url": "=https://api.fda.gov/drug/label.json?limit=5&search=openfda.generic_name:\"{{ encodeURIComponent($json.search_name) }}\"+OR+openfda.brand_name:\"{{ encodeURIComponent($json.search_name) }}\"",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        672,
+        0
+      ],
+      "id": "2e7e663e-b582-4a6b-87cb-ef95dd1d6045",
+      "name": "HTTP Request",
+      "credentials": {
+        "httpQueryAuth": {
+          "id": "xxxxxxxxxxxxxx",
+          "name": "Query Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const res = $input.first().json;\n\nif (res.error || !res.results || !res.results.length) {\n  return [{ json: {\n    found: false,\n    message: 'No FDA label found for this name. Retry this tool with the generic name.',\n    source: 'openFDA (US FDA drug labels)'\n  } }];\n}\n\n// pick the label with the most useful sections filled in\nconst fields = ['boxed_warning', 'indications_and_usage', 'contraindications',\n                'warnings', 'warnings_and_cautions', 'drug_interactions'];\nconst score = l => fields.filter(f => l[f]).length;\nconst label = [...res.results].sort((a, b) => score(b) - score(a))[0];\n\n// labels are long; trim each section so the agent gets a usable amount of text\nconst clip = (v, n = 1500) => {\n  if (!v) return null;\n  const text = (Array.isArray(v) ? v.join(' ') : String(v)).replace(/\\s+/g, ' ').trim();\n  return text.length > n ? text.slice(0, n) + '… [truncated]' : text;\n};\n\n// only vouch for the interactions section if it reads like interaction text\nconst interactionText = clip(label.drug_interactions);\nconst looksLikeInteractions = interactionText &&\n  /interact|concomitant|co-?administ|concurrent|in combination|taken with/i.test(interactionText);\n\nreturn [{ json: {\n  found: true,\n  searched_as: $('resolve_name').first().json.search_name,\n  generic_name: (label.openfda?.generic_name || [])[0] || null,\n  brand_names: label.openfda?.brand_name || [],\n  manufacturer: (label.openfda?.manufacturer_name || [])[0] || null,\n  label_effective_date: label.effective_time || null,\n  boxed_warning: clip(label.boxed_warning),\n  indications_and_usage: clip(label.indications_and_usage),\n  contraindications: clip(label.contraindications),\n  warnings: clip(label.warnings || label.warnings_and_cautions),\n  drug_interactions: looksLikeInteractions\n    ? interactionText\n    : 'Not reliably available in this label record. Check the full label or a dedicated drug interaction reference.',\n  source: 'openFDA (US FDA drug label)',\n  notice: 'Reference information from a US label, which may differ from the product registered with NAFDAC in Nigeria. Not clinical advice.'\n} }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        0
+      ],
+      "id": "013cf9d6-282b-48b6-9c04-d5593d39e412",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "jsCode": "const asked = String(\n  $('When Executed by Another Workflow').first().json.drug_name || ''\n).trim();\n\nconst rows = $input.all().map(i => i.json);\nconst hit = rows.find(r =>\n  String(r.brand_name || '').trim().toLowerCase() === asked.toLowerCase()\n);\n\nreturn [{ json: {\n  search_name: hit ? hit.generic_name : asked,\n  asked_as: asked\n} }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        0
+      ],
+      "id": "b3802742-e3cd-470d-813e-32eae772235a",
+      "name": "resolve_name"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1qCnGuor_yqBEqMjRw9ufVa4ZrvD6-WXWHct4L_KZJwY",
+          "mode": "list",
+          "cachedResultName": "Stock",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1qCnGuor_yqBEqMjRw9ufVa4ZrvD6-WXWHct4L_KZJwY/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1qCnGuor_yqBEqMjRw9ufVa4ZrvD6-WXWHct4L_KZJwY/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        224,
+        0
+      ],
+      "id": "265079d6-978f-4617-aea5-e8699957f16f",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "eFuTfO64xr78pdOn",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "resolve_name": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "resolve_name",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "cbebe2d0-520e-4f35-9b6c-d244ee0cde5a",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "7b4c7c50c7ef3acc32170bc74278fb5474708a1c4cc183f907f7e88d7dc45920"
+  },
+  "nodeGroups": [],
+  "id": "YiIuLhIGoHXHa8VK",
+  "tags": []
+}
